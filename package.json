@@ -1,0 +1,18 @@
+{
+  "name": "mercer-unisim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --base=./",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.3.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^7.3.8"
+  }
+}

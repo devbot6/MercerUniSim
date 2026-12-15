@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, user-scalable=no"
+    />
+    <link rel="icon" href="./paw.svg" />
+    <title>Mercer Simulator · Macon, Georgia</title>
+    <meta
+      name="description"
+      content="Explore Mercer University's Macon campus in 3D. Walk the Historic Quad, visit Cruz Plaza and find your way to Mercer Village."
+    />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <header>
+      <div class="brand glass">
+        <span class="paw"
+          ><svg width="33" height="33" viewBox="0 0 40 40" fill="currentColor">
+            <ellipse
+              cx="6"
+              cy="16"
+              rx="4"
+              ry="6"
+              transform="rotate(-24 6 16)"
+            />
+            <ellipse cx="15" cy="9" rx="4" ry="6" />
+            <ellipse cx="25" cy="9" rx="4" ry="6" />
+            <ellipse
+              cx="34"
+              cy="16"
+              rx="4"
+              ry="6"
+              transform="rotate(24 34 16)"
+            />
+            <path
+              d="M7 30Q8 26 15 19Q20 14 25 19Q38 32 29 35Q26 36 20 34Q3 39 7 30"
+            /></svg
+        ></span>
+        <div>Mercer Simulator<small>MACON, GEORGIA</small></div>
+      </div>
+      <nav>
+        <button id="time" class="glass" aria-label="Change time of day"></button
+        ><button id="map" class="glass">
+          <svg viewBox="0 0 24 24">
+            <path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" /></svg
+          >Map <kbd>M</kbd></button
+        ><button id="help" aria-label="Controls" class="glass">?</button>
+      </nav>
+    </header>
+    <button id="radar" aria-label="Open campus map">
+      <canvas width="360" height="360" id="mini"></canvas><b>N</b>
+    </button>
+    <div id="place" class="glass">
+      <svg viewBox="0 0 24 24">
+        <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0" />
+        <circle cx="12" cy="10" r="3" /></svg
+      ><span>Historic Quad</span>
+    </div>
+    <div id="tips" class="glass">
+      <kbd>W A S D</kbd> Move <i></i><kbd>Shift</kbd> Run <i></i
+      ><kbd>Space</kbd> Jump <i></i
+      ><svg viewBox="0 0 24 24">
+        <rect x="5" y="2" width="14" height="20" rx="7" />
+        <path d="M12 6v4" /></svg
+      >Drag to look
+    </div>
+    <footer>
+      <a href="https://www.openstreetmap.org/copyright"
+        >© OpenStreetMap contributors</a
+      >
+      · Unofficial fan project
+    </footer>
+    <div id="stick"><div></div></div>
+    <button class="glass" id="jump">↑</button>
+    <dialog id="guide">
+      <button class="close" aria-label="Close">×</button
+      ><small>MERCER UNIVERSITY</small>
+      <h1>Campus map</h1>
+      <section>
+        <canvas id="atlas" width="820" height="1040"></canvas>
+        <div class="menu">
+          <input placeholder="Find a place" aria-label="Find a place" />
+          <div id="results"></div>
+        </div>
+      </section>
+    </dialog>
+    <dialog id="controls">
+      <button class="close" aria-label="Close">×</button
+      ><small>MACON, GEORGIA</small>
+      <h1>Explore Mercer</h1>
+      <p>
+        Walk with WASD or the arrow keys. Hold Shift to run and press Space to
+        jump. Drag to look around or use Q and E to turn. Scroll to zoom.
+      </p>
+      <p>
+        On touchscreens, push the stick farther to run. Swipe the scene to look
+        and tap ↑ to jump.
+      </p>
+      <p>
+        Open the map with M and choose a destination to travel there. Use the
+        sun button to switch between day, sunset and night.
+      </p>
+      <p>
+        This unofficial outdoor model has approximate buildings and paths. The
+        former student center site is fenced off.
+      </p>
+    </dialog>
+    <div id="loading">Building Mercer…</div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
