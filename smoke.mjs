@@ -31,8 +31,83 @@ async function audit(page) {
     for (let n = 1; n <= 123; n++)
       if (!stops.some((s) => s.number === n) && ![9, 59, 108].includes(n))
         missing.push(n);
+    // Check both flights against the actual UC travel point with fine enough samples for every step.
+    const { ucHeight } = await import("/uc.js");
+    const { bridgeStep, bridgeHeight } = await import("/crossing.js");
+    const uc = stops.find((stop) => stop.number === 73);
+    const treads = new Set();
+    for (let i = 0; i <= 200; i++) {
+      const x = uc.x + ((uc.tx - uc.x) * i) / 200,
+        z = uc.z + ((uc.tz - uc.z) * i) / 200;
+      if (data.blocked(x, z)) throw new Error("UC stair ascent obstructed");
+      treads.add(ucHeight(x, z).toFixed(2));
+    }
+    if (treads.size !== 25 || !treads.has("4.08"))
+      throw new Error("Missing UC tread or landing");
+    const north = { x: -355, z: 329 },
+      south = { x: -355, z: 390 };
+    const deck = { ...north, deck: false };
+    for (let i = 0; i < 244; i++) {
+      if (
+        !bridgeStep(deck, deck.x, deck.z + 0.25) ||
+        data.blocked(deck.x, deck.z + 0.25)
+      )
+        throw new Error("Bridge walk blocked");
+      deck.z += 0.25;
+    }
+    if (
+      !deck.deck ||
+      bridgeHeight(deck.x, deck.z) < 6.09 ||
+      bridgeStep(deck, -352, deck.z)
+    )
+      throw new Error("Deck or rail missing");
+    const bridge = stops.find((stop) => stop.number === 111);
+    const landing = stops.find((stop) => stop.number === 121);
+    for (const [from, to] of [
+      [north, landing],
+      [south, bridge],
+      [deck, uc],
+      [south, uc],
+    ]) {
+      const path = routeField(data, to)(from);
+      if (!path?.points.some((p) => p.deck))
+        throw new Error("Route did not cross the deck to " + to.name);
+    }
     return { count: stops.length, blocked, camera, issues, missing };
   });
+}
+
+// Pre: map dialog closed. Post: verifies an actual run across the bridge and both door controls.
+async function crossBridge(page, shot) {
+  await page.keyboard.press("m");
+  await page.selectOption("#group", "Mercer Landing");
+  assert.equal(await page.locator(".result").count(), 13);
+  await page.locator('[title="Travel to Mercer Pedestrian Bridge"]').click();
+  const level = page.locator("#level");
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("w");
+  try {
+    await level.waitFor({ state: "visible", timeout: 25000 });
+  } finally {
+    await page.keyboard.up("w");
+    await page.keyboard.up("Shift");
+  }
+  assert.match(await level.textContent(), /Exit to sidewalk/);
+  await shot("loft-doors");
+  await page.keyboard.press("f");
+  await page
+    .getByText("Up to bridge", { exact: false })
+    .waitFor({ timeout: 2500 });
+  await shot("sidewalk");
+  await page
+    .locator("#place")
+    .filter({ hasText: "Lofts at Mercer Landing" })
+    .waitFor({ timeout: 2500 });
+  await level.click();
+  await page
+    .getByText("Exit to sidewalk", { exact: false })
+    .waitFor({ timeout: 2500 });
+  await shot("from-lofts");
 }
 
 // Pre: local dependencies available. Post: exercises navigation on new browser page.
@@ -96,6 +171,7 @@ async function test() {
     await page.keyboard.press("v");
     await shot("aerial");
     await page.keyboard.press("v");
+    await crossBridge(page, shot);
     for (const place of process.argv.slice(2)) {
       await page.keyboard.press("m");
       await page.fill("input", place);

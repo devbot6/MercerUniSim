@@ -12,6 +12,7 @@ export function plaque(
   height,
   background = "#282627",
   chapter = false,
+  ink = "#fff7e6",
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = 768;
@@ -20,18 +21,19 @@ export function plaque(
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, 768, 112);
   ctx.fillStyle = "#f87b24";
-  ctx.fillRect(0, 103, 768, 9);
+  if (ink === "#fff7e6") ctx.fillRect(0, 103, 768, 9);
   if (chapter) {
     ctx.translate(384, 0);
     ctx.scale(1.85, 1);
     ctx.translate(-384, 0);
   }
   ctx.font = chapter ? "bold 91px Georgia" : "bold 58px sans-serif";
-  ctx.fillStyle = "#fff7e6";
+  ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.fillText(text.toUpperCase(), 384, chapter ? 84 : 72, 710);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 8;
   const sign = new T.Mesh(
     new T.PlaneGeometry(width, height),
     new T.MeshBasicMaterial({ map: texture }),
@@ -44,7 +46,13 @@ export function plaque(
 // Pre: prepared destinations. Post: labels building approaches and dresses Village shop windows.
 export function signs(scene, put, data) {
   for (const { name, x, z, b } of data.stops) {
-    if (!b || b.letters || [22, 32, 296].includes(b.key)) continue;
+    if (
+      !b ||
+      b.letters ||
+      b.landingCustom ||
+      [1, 3, 22, 32, 296].includes(b.key)
+    )
+      continue;
     const r = b.rings[0];
     let closest = Infinity,
       wall;
@@ -73,18 +81,12 @@ export function signs(scene, put, data) {
       site = b.key === 10,
       width = Math.min(w * 0.62, site ? 6 : 9);
     // Mount projecting entrance signs clear of balconies and covered porticos.
-    const relief = site
-      ? 0.38
-      : b.key === 3
-        ? 3.59
-        : b.key === 1256 || b.key === 1336 || b.key === 1332
-          ? 1.78
-          : 0.76;
+    const relief = site ? 0.38 : b.key === 1256 ? 1.78 : 0.76;
     plaque(
       scene,
       site ? "Construction • Keep out" : name,
       u + Math.sin(a) * relief,
-      site ? 1.45 : b.key === 3 ? 4.85 : 4.15,
+      site ? 1.45 : 4.15,
       v + Math.cos(a) * relief,
       a,
       width,
@@ -92,6 +94,7 @@ export function signs(scene, put, data) {
     );
   }
   for (const [number, label, x, z, a, color] of data.shops) {
+    if (number >= 119) continue;
     const w =
       number === 13
         ? 18

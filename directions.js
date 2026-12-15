@@ -1,5 +1,7 @@
 import * as T from "three";
-import { bridgeHeight } from "./grounds.js";
+import { bridgeHeight } from "./crossing.js";
+import { plazaHeight } from "./cruz.js";
+import { ucHeight } from "./uc.js";
 
 // Pre: prepared map. Post: rasterizes metre-based obstacles at a two-meter grid spacing.
 function obstacles(data) {
@@ -14,12 +16,14 @@ function obstacles(data) {
     ctx.fill(b.path);
     ctx.stroke(b.path);
   }
+  ctx.fill(data.barriers);
+  ctx.stroke(data.barriers);
+  // Ground-level pedestrians must go around the solid north stair.
+  ctx.fillRect(-358.2, 331, 6.4, 17.2);
   for (const [x, z, r] of [
-    [-27, -95, 2.5],
+    [-82, -94, 1.55],
     [95, -287, 4],
     [49, -236, 1.6],
-    [-9, -119, 3.5],
-    [-44, -86, 3],
   ]) {
     ctx.beginPath();
     ctx.arc(x, z, r, 0, 7);
@@ -37,7 +41,7 @@ function obstacles(data) {
 }
 
 // Pre: the target has an outdoor approach. Post: computes distances to all walkable cells once.
-export function routeField(data, stop) {
+function groundRoute(data, stop) {
   const grid = obstacles(data),
     queue = new Int32Array(grid.length);
   // Pre: world coordinates. Post: returns the closest free grid sample.
@@ -106,6 +110,64 @@ export function routeField(data, stop) {
   };
 }
 
+// Pre: two positions on the bridge axis. Post: returns guidance samples along the upper level.
+function bridgeRoute(from, to) {
+  const steps = Math.max(1, Math.ceil(Math.abs(to - from) / 2));
+  const points = [];
+  for (let i = 0; i <= steps; i++)
+    points.push({ x: -355, z: from + ((to - from) * i) / steps, deck: true });
+  return points;
+}
+
+// Pre: an outdoor stop. Post: joins the pedestrian bridge to the ground routes at the stairs or glass doors.
+export function routeField(data, stop) {
+  const bridge = stop.number === 111;
+  const landing = stop.z >= 388 && stop.x < -190;
+  const stairs = { x: -355, z: 329 },
+    doors = { x: -355, z: 390 };
+  const direct = groundRoute(data, bridge ? stairs : stop);
+  const toStairs = landing ? groundRoute(data, stairs) : null;
+  const toDoors = !landing ? groundRoute(data, doors) : null;
+  if (!direct) return null;
+  // Pre: current player location. Post: traces the correct level, even directly beneath the deck.
+  return function trace(state) {
+    const north = state.z <= 331;
+    const south = state.z >= 388 && state.x < -190;
+    if (bridge) {
+      if (state.deck)
+        return {
+          points: bridgeRoute(state.z, stop.z),
+          length: Math.abs(state.z - stop.z),
+        };
+      const path = south ? toDoors(state) : direct(state);
+      if (!path) return null;
+      const entry = south ? doors : stairs;
+      path.points.push(...bridgeRoute(entry.z, stop.z));
+      path.length += Math.abs(entry.z - stop.z);
+      path.transfer = south;
+      return path;
+    }
+    // Prefer the crossing over the drive whenever the two endpoints are on opposite sides.
+    if (!state.deck && !(landing && north) && !(south && stop.z <= 331))
+      return direct(state);
+    const entry = landing ? stairs : doors,
+      exit = landing ? doors : stairs;
+    const first = state.deck
+      ? { points: [], length: 0 }
+      : landing
+        ? toStairs(state)
+        : toDoors(state);
+    const last = direct(exit);
+    if (!first || !last) return null;
+    const start = state.deck ? state.z : entry.z;
+    return {
+      points: [...first.points, ...bridgeRoute(start, exit.z), ...last.points],
+      length: first.length + Math.abs(start - exit.z) + last.length,
+      transfer: landing ? state.deck : !state.deck,
+    };
+  };
+}
+
 // Pre: camera's scene and map state. Post: exposes route selection, cancellation and guidance updates.
 export function guidance(scene, data, state) {
   const panel = document.querySelector("#guideMe"),
@@ -156,12 +218,19 @@ export function guidance(scene, data, state) {
     text.textContent =
       destination.name +
       (length < 5 ? " · Arrived" : " · " + Math.round(length) + " m");
+    if (path.transfer && !document.querySelector("#level").hidden)
+      text.textContent = state.deck
+        ? "Exit to the sidewalk · F"
+        : "Take the bridge · F";
     for (const p of points.slice(1, 45)) {
       markers.setMatrixAt(
         markers.count++,
         new T.Matrix4().makeTranslation(
           p.x,
-          bridgeHeight(p.x, p.z) + 0.19,
+          (p.deck ? bridgeHeight(p.x, p.z) : 0) +
+            plazaHeight(p.x, p.z) +
+            ucHeight(p.x, p.z) +
+            0.19,
           p.z,
         ),
       );

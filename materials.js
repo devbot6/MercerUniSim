@@ -8,7 +8,8 @@ export function detailMaterial(options, ground = false) {
     ground ? "campus-pavement" : "campus-masonry";
   // Pre: uncompiled standard shader. Post: introduces metre-based surface coordinates before lighting.
   material.onBeforeCompile = (shader) => {
-    const common = "varying vec3 surfacePoint; varying float localRun;\n";
+    const common =
+      "varying vec3 surfacePoint; varying float localRun; varying float horizontal;\n";
     shader.vertexShader =
       common +
       shader.vertexShader.replace(
@@ -16,6 +17,7 @@ export function detailMaterial(options, ground = false) {
         `
  #include <project_vertex>
  vec4 localPoint=vec4(transformed,1.);
+ horizontal=abs(normal.y);
  localRun=position.x;
  #ifdef USE_INSTANCING
  localRun=abs(normal.z)>.5?position.x*length(instanceMatrix[0].xyz):position.z*length(instanceMatrix[2].xyz);
@@ -53,7 +55,8 @@ export function detailMaterial(options, ground = false) {
  vec3 hue=diffuseColor.rgb;
  if(hue.r>hue.g*1.75 && hue.r<.68 && hue.r>.19 && hue.g>hue.b*1.05){
 
- vec2 course=vec2(localRun,surfacePoint.y);
+ // Project the same brick spacing onto level paving instead of stretching a wall course across it.
+ vec2 course=horizontal>.95 ? mat2(.832,-.555,.555,.832)*surfacePoint.xz : vec2(localRun,surfacePoint.y);
  ` +
       brick +
       `

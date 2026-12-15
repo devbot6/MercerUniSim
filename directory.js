@@ -1,3 +1,4 @@
+import { ucAccess } from "./uc.js";
 import { entranceWall } from "./architecture.js";
 import { chapters, frame } from "./village.js";
 
@@ -16,8 +17,6 @@ export function catalog(data) {
     [2009, -486, -2, 14, 11, 0.98, 6],
     [2010, -501, 10, 14, 11, 0.98, 6],
     [2011, -445, 36, 14, 11, 0.98, 6],
-    [2013, -410, 426, 16, 24, 0, 7],
-    [2014, -475, 428, 28, 25, 0, 6],
   ]) {
     const ring = [];
     for (const [i, j] of [
@@ -151,9 +150,6 @@ export function catalog(data) {
       h: 8.8,
     });
   }
-  // The numbering in this street block runs west to east on the illustrated guide.
-  byKey.get(2013).name = "Landing shops";
-  byKey.get(2014).name = "Landing retail";
   data.shops = [
     [4, "WMUB / ESPN", -106.3, -466, -2.15, "#2c3443"],
     [5, "Vertigo Vinyl", -105, -433, -0.6, "#292736"],
@@ -163,11 +159,6 @@ export function catalog(data) {
     [null, "1833 Tavern", -178, -417, 0.3, "#363633"],
     [12, "Margaritas Mexican Grill", -198, -395.8, Math.PI, "#963a25"],
     [13, "Barnes & Noble Mercer Bookstore", -164, -395.8, Math.PI, "#254338"],
-    [119, "Amici", -444, 410, Math.PI, "#943727"],
-    [120, "AT&T", -419, 424, -Math.PI / 2, "#067cac"],
-    [121, "Insomnia Cookies", -449, 471, Math.PI, "#503457"],
-    [122, "Osaka Hibachi & Sushi", -482, 471, Math.PI, "#6b302b"],
-    [123, "Papa Johns Pizza", -475, 415, Math.PI, "#28714a"],
   ];
 }
 
@@ -242,10 +233,10 @@ export function places(data) {
   const outdoors = {
     Landmarks: [
       [23, "Historic Quad", 72, -253, 102, -297.5],
-      [58, "Cruz Plaza", -27, -80, -27, -95],
+      [58, "Cruz Plaza", -68.62, -112.95, -20, -141],
       [null, "Greek Village", -220, -198, -193, -181],
       [null, "Mercer Village", -168, -403, -158, -416],
-      [null, "Mercer Landing", -370, 382, -367, 414],
+      [null, "Mercer Landing", -470, 455, -440, 456],
       [null, "Tattnall Square Park", 201, -462, 204, -545],
       [18, "Newton Plaza", 16, -317, 17, -347],
       [20, "Phi Beta Kappa Plaza", 52, -296, 55, -316],
@@ -255,12 +246,19 @@ export function places(data) {
       [67, "Freedom Plaza", 59, -48, 45, -62],
       [78, "A.V. Elliott Science and Innovation Quadrangle", 79, 103, 24, 74],
       [104, "Owens Garden", -475, 76, -480, 91],
-      [111, "Mercer Pedestrian Bridge", -347, 358, -347, 390],
+      [111, "Mercer Pedestrian Bridge", -355, 351, -355, 393],
       [null, "Jesse Mercer Statue", 45, -230, 49, -236],
-      [null, "Bronze Bear Statue at Cruz Plaza", -27, -88, -27, -95],
+      [null, "Bronze Bear Statue at Cruz Plaza", -75.2, -91.64, -82, -94],
       [null, "Porter Patch", -57, -73, -74, -48],
       [null, "W.G. Lee Park", -31, -130, -22, -116],
-      [null, "Cruz Plaza fountains and brick pathways", -13, -111, -9, -119],
+      [
+        null,
+        "Cruz Plaza fountains and brick pathways",
+        -27.8,
+        -170,
+        -11.2,
+        -173.9,
+      ],
       [null, "LaTorre Family Plaza", -35, 135, -21, 163],
     ],
     Athletics: [
@@ -284,10 +282,10 @@ export function places(data) {
     ],
     "Campus life": [
       [110, "Campus Health Center", -285, 297, -284, 314],
-      [113, "Human Resources", -371, 394, -366, 414],
-      [114, "University Advancement", -406, 428, -388, 428],
-      [115, "Alumni Engagement", -405, 442, -388, 442],
-      [116, "Marketing Communications", -352, 434, -347, 454],
+      [113, "Human Resources", -368, 385, -368, 394.4],
+      [114, "University Advancement", -406, 414.8, -399, 414.8],
+      [115, "Alumni Engagement", -406, 432, -399, 432],
+      [116, "Marketing Communications", -355.2, 428, -355.2, 440],
     ],
   };
   for (const [group, rows] of Object.entries(outdoors))
@@ -309,7 +307,19 @@ export function places(data) {
     let tx = b.x,
       tz = b.z;
     let approach;
-    if (b.letters) {
+    if (b.key === 3) {
+      const access = ucAccess();
+      [tx, tz] = access.entrance;
+      approach = { x: access.approach[0], z: access.approach[1] };
+    } else if (b.key === 1336) {
+      approach = { x: -392, z: 355 };
+      tx = -355;
+      tz = 393.4;
+    } else if (b.key === 1332) {
+      approach = { x: -252, z: 357 };
+      tx = -257;
+      tz = 397.45;
+    } else if (b.letters) {
       const [x, z] = frame(b)(0, b.depth / 2 + 7.6);
       approach = data.blocked(x, z)
         ? arrival(data, tx, tz, b.depth / 2 + 6, b.angle, true)
@@ -319,11 +329,9 @@ export function places(data) {
       tx = wall.x;
       tz = wall.z;
       const distance =
-        b.key === 3
-          ? 46
-          : b.key === 1 || b.key === 23
-            ? 35
-            : Math.min(28, Math.max(17, b.h * 1.32));
+        b.key === 1 || b.key === 23
+          ? 35
+          : Math.min(28, Math.max(17, b.h * 1.32));
       approach = arrival(
         data,
         tx,
@@ -365,9 +373,9 @@ export function places(data) {
       tz = -22;
     }
     if (b.key === 1) {
-      approach = { x: -36, z: -64 };
-      tx = -27;
-      tz = -20;
+      approach = { x: -37, z: -58 };
+      tx = -23.5;
+      tz = -30;
     }
     if (b.key === 22) {
       approach = { x: 80, z: -264 };
@@ -387,7 +395,7 @@ export function places(data) {
       tz,
       ...approach,
       b,
-      keywords: b.letters || (number === 73 ? "UC" : ""),
+      keywords: b.letters || (number === 73 ? "UC · Front steps" : ""),
     });
     for (const venue of b.inside || []) {
       stops.push({
@@ -411,6 +419,14 @@ export function places(data) {
       group: number >= 119 ? "Mercer Landing" : "Mercer Village",
       ...approach,
     });
+  }
+  // Include offices and the crossing in area searches as well as their home categories.
+  for (const stop of stops) {
+    if (
+      stop.name === "Mercer Landing" ||
+      (stop.number >= 111 && stop.number <= 117)
+    )
+      stop.district = "Mercer Landing";
   }
   return stops;
 }

@@ -1,5 +1,7 @@
 import { parkHeight } from "./insets.js";
-import { bridgeHeight } from "./grounds.js";
+import { bridgeHeight, bridgeStep, levelControl } from "./crossing.js";
+import { plazaHeight } from "./cruz.js";
+import { ucHeight } from "./uc.js";
 import * as T from "three";
 
 // Pre: empty player group. Post: adds a bear in a varsity jersey and returns moving limbs.
@@ -134,6 +136,7 @@ export function player(scene, camera, canvas, data) {
     right: 0,
   };
   const keys = controls(canvas, s),
+    levels = levelControl(s, rig),
     aerial = document.querySelector("#aerial");
   s.aerial = false;
   s.altitude = 92;
@@ -158,15 +161,30 @@ export function player(scene, camera, canvas, data) {
       x,
       z,
       y: 0,
-      yaw: Math.atan2(x - tx, z - tz),
+      deck: name === "Mercer Pedestrian Bridge",
+      // Keep the statue visible over the player's shoulder.
+      yaw:
+        Math.atan2(x - tx, z - tz) +
+        (name.startsWith("Bronze Bear") ? -0.365 : 0),
       pitch:
-        name === "Historic Quad"
-          ? 0.065
-          : name === "Coleman Hill Park"
-            ? 0.14
-            : name.includes("Godsey Administration") || name.includes("Newton")
-              ? 0.17
-              : 0.045,
+        ucHeight(tx, tz) > 0
+          ? 0.216
+          : name === "Jack Tarver Library"
+            ? 0.215
+            : name.startsWith("Bronze Bear")
+              ? -0.07
+              : name === "Cruz Plaza"
+                ? -0.074
+                : name === "Mercer Pedestrian Bridge"
+                  ? 0.095
+                  : name === "Historic Quad"
+                    ? 0.065
+                    : name === "Coleman Hill Park"
+                      ? 0.14
+                      : name.includes("Godsey Administration") ||
+                          name.includes("Newton")
+                        ? 0.17
+                        : 0.045,
       velocity: 0,
     });
     rig.rotation.y = s.yaw;
@@ -198,8 +216,18 @@ export function player(scene, camera, canvas, data) {
       const stride = (speed * dt) / Math.max(1, m),
         dx = (r * cos - f * sin) * stride,
         dz = (-r * sin - f * cos) * stride;
-      if (!data.blocked(s.x + dx + Math.sign(dx) * 0.38, s.z)) s.x += dx;
-      if (!data.blocked(s.x, s.z + dz + Math.sign(dz) * 0.38)) s.z += dz;
+      if (
+        dx &&
+        !data.blocked(s.x + dx + Math.sign(dx) * 0.38, s.z) &&
+        bridgeStep(s, s.x + dx, s.z)
+      )
+        s.x += dx;
+      if (
+        dz &&
+        !data.blocked(s.x, s.z + dz + Math.sign(dz) * 0.38) &&
+        bridgeStep(s, s.x, s.z + dz)
+      )
+        s.z += dz;
       rig.rotation.y = Math.atan2(-dx, -dz);
       phase += stride * 2.55;
     }
@@ -207,7 +235,12 @@ export function player(scene, camera, canvas, data) {
     s.y = Math.max(0, s.y + s.velocity * dt);
     if (!s.y) s.velocity = 0;
     const swing = m > 0.05 ? Math.sin(phase) : 0;
-    const elevation = bridgeHeight(s.x, s.z) + parkHeight(s.x, s.z);
+    levels();
+    const elevation =
+      (s.deck ? bridgeHeight(s.x, s.z) : 0) +
+      parkHeight(s.x, s.z) +
+      ucHeight(s.x, s.z) +
+      plazaHeight(s.x, s.z);
     rig.position.set(s.x, elevation + s.y + 0.06 * Math.abs(swing), s.z);
     for (const { side, leg, arm, shoe } of limbs) {
       leg.rotation.x = side * swing * 0.68;

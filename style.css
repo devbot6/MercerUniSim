@@ -667,3 +667,21 @@ input {
   border-radius: 50%;
   box-shadow: 0 0 0 7px #ff78284d;
 }
+
+#level {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 85px;
+  z-index: 4;
+  padding: 12px 16px;
+  border-radius: 22px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  #level {
+    bottom: 164px;
+  }
+}

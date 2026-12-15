@@ -205,10 +205,23 @@ function directory(data, base, state, visit, route) {
     visible = [];
     selected = null;
     for (const stop of ordered) {
-      if (group.value && stop.group !== group.value) continue;
+      if (
+        group.value &&
+        stop.group !== group.value &&
+        stop.district !== group.value
+      )
+        continue;
       if (query === "uc" && stop.number !== 73) continue;
       const key = normalize(
-        [stop.name, stop.host, stop.keywords].join(" ") + " " + stop.group,
+        [
+          stop.name,
+          stop.host,
+          stop.keywords,
+          stop.district,
+          stop.number === 73 ? "stairs" : "",
+        ].join(" ") +
+          " " +
+          stop.group,
       );
       if (
         query &&
@@ -344,7 +357,12 @@ function wayfinding(data, camera, state) {
           ].includes(stop.name))
       )
         continue;
-      const d = Math.hypot(tx - state.x, tz - state.z);
+      const targetZ = stop.number === 111 ? 372 : tz;
+      const d = Math.hypot(tx - state.x, targetZ - state.z);
+      // The bridge encompasses the deck. Pin its sign at midspan, clear of the Lofts entrance.
+      if (stop.number === 111 && state.deck) continue;
+      if (stop.number === 58 && Math.hypot(state.x + 28, state.z + 106) < 54)
+        continue;
       if (
         !state.aerial &&
         (d < 6 ||
@@ -364,7 +382,11 @@ function wayfinding(data, camera, state) {
                 : stop.group.startsWith("Mercer ")
                   ? 6.6
                   : 5.2;
-      const point = new T.Vector3(tx, y, tz).project(camera);
+      const point = new T.Vector3(
+        tx,
+        stop.number === 111 ? 18 : y,
+        targetZ,
+      ).project(camera);
       if (point.z > 1 || point.z < 0) continue;
       const x = ((point.x + 1) * innerWidth) / 2,
         top = ((1 - point.y) * innerHeight) / 2;
@@ -439,7 +461,8 @@ export function navigation(data, state, go, camera) {
     let best = 110,
       nearest;
     for (const stop of data.stops) {
-      if (stop.host) continue;
+      if (stop.host || (stop.number === 111 && !state.deck && state.z > 355))
+        continue;
       const d = Math.min(
         Math.hypot(stop.x - state.x, stop.z - state.z),
         Math.hypot(stop.tx - state.x, stop.tz - state.z) + 3,
@@ -473,7 +496,9 @@ export function navigation(data, state, go, camera) {
       Math.hypot(arrived.x - state.x, arrived.z - state.z) > 9
     )
       arrived = null;
-    const stop = arrived || nearest;
+    const stop = state.deck
+      ? data.stops.find((item) => item.number === 111)
+      : arrived || nearest;
     document.querySelector("#place span").textContent = stop
       ? (stop.number ? "#" + stop.number + "  ·  " : "") + stop.name
       : "Mercer University";

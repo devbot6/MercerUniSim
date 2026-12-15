@@ -146,26 +146,3 @@ export function godsey(put) {
       }
     }
 }
-
-// Pre: batch writer. Post: adds the bronze bear, low plinth and plaza seating.
-export function plaza(put) {
-  const bronze = "#513c32";
-  put("pole", "#ccaa82", -27, 0.48, -95, 4, 0.96, 4);
-  put("pole", "#715443", -27, 1, -95, 3.8, 0.14, 3.8);
-  put("leaf", bronze, -27, 2.45, -95, 2, 1.93, 3.25);
-  put("leaf", bronze, -27, 3.33, -93.72, 1.75, 1.65, 1.64);
-  put("leaf", "#866449", -27, 3.1, -93, 1, 0.8, 0.8);
-  for (const side of [-1, 1]) {
-    put("leaf", bronze, -27 + side * 0.58, 3.99, -93.76, 0.55, 0.6, 0.47);
-    for (const z of [-96, -94])
-      put("pole", bronze, -27 + side * 0.63, 1.74, z, 0.63, 1.4, 0.63);
-    for (let j = 0; j < 4; j++) {
-      const x = -27 + side * 18,
-        z = -121 + j * 10;
-      put("box", "#995d34", x, 0.56, z, 0.75, 0.14, 3);
-      put("box", "#754328", x + side * 0.37, 1, z, 0.14, 0.62, 3);
-      for (const dz of [-1, 1])
-        put("box", "#333739", x, 0.28, z + dz, 0.6, 0.56, 0.12);
-    }
-  }
-}

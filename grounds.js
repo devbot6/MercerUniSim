@@ -8,7 +8,6 @@ export function hardscape(c, map) {
     [221, 9, 83, 51, 0.59],
     [195, 82, 43, 45, 0.59],
     [42, 262, 75, 27, 0.59],
-    [-390, 333, 79, 55, 0],
     [-289, -53, 65, 27, -0.69],
     [-317, 33, 65, 45, -0.7],
     [-261, 113, 64, 39, 0.59],
@@ -30,15 +29,12 @@ export function hardscape(c, map) {
   for (const [x, z, u, v, width] of [
     [55, -227, 96, -288, 4.5],
     [43, -300, 105, -253, 3.3],
-    [39, -221, -69, -62, 4],
-    [-108, -153, 78, -33, 3.5],
-    [14, -140, -135, -32, 4],
-    [-44, -154, -11, -139, 3.4],
+    [39, -221, -5, -167, 4],
     [73, -240, 124, -205, 3.2],
     [108, -129, 171, -88, 4],
     [151, -206, 193, -268, 3.6],
     [14, 72, 95, 126, 3.6],
-    [-355, 324, -355, 395, 5],
+    [-355, 303, -355, 332, 5],
   ]) {
     c.beginPath();
     c.moveTo(x, z);
@@ -56,8 +52,6 @@ export function hardscape(c, map) {
     [18, -321, 7],
     [119, -127, 12],
     [-480, 91, 16],
-    [-9, -119, 8],
-    [-44, -86, 8],
     [62, -45, 6],
     [-327, 290, 8],
     [-35, 135, 5],
@@ -176,52 +170,15 @@ function recreation(put) {
     );
 }
 
-// Pre: north-south crossing at Mercer University Drive. Post: returns the deck elevation.
-export function bridgeHeight(x, z) {
-  if (Math.abs(x + 347) > 3.2) return 0;
-  return Math.max(0, Math.min(5.2, (z - 308) * 0.24, (395 - z) * 0.24));
-}
-
-// Pre: connected campus grounds. Post: adds a stepped pedestrian crossing with rails.
-function bridge(scene, put, plaque) {
-  for (let z = 308; z < 395; z++) {
-    const y = bridgeHeight(-347, z);
-    put("box", "#c6b7a1", -347, y - 0.22, z, 6.4, 0.44, 1.01);
-    for (const x of [-350, -344]) {
-      put("box", "#343740", x, y + 0.69, z, 0.106, 1.38, 0.12);
-      put("box", "#373a3a", x, y + 1.35, z, 0.18, 0.15, 1.22);
-    }
-  }
-  for (const z of [329, 368]) put("box", "#b77c60", -347, 2.5, z, 5.8, 5, 1.2);
-  for (const side of [-1, 1])
-    plaque(
-      scene,
-      "Mercer University",
-      -347 + side * 3.32,
-      4.94,
-      349,
-      (side * Math.PI) / 2,
-      17,
-      2.35,
-    );
-}
-
 // Pre: populated batch. Post: gives plazas, lawns and streets recognizable street furniture.
 export function landscaping(scene, put, plaque) {
   jesse(scene, put, plaque);
   recreation(put);
-  bridge(scene, put, plaque);
-  for (const [x, z, size] of [
-    [-9, -119, 6],
-    [-44, -86, 5.5],
-    [-480, 91, 9],
-  ])
-    fountain(put, x, z, size);
+  fountain(put, -480, 91, 9);
   // Garden beds, hedges and low blooming azaleas line the quad and plaza.
   for (const [x, z, r, count] of [
     [-480, 91, 15, 62],
     [49, -236, 7.4, 30],
-    [-27, -106, 33, 110],
     [119, -127, 11, 42],
     [18, -321, 6, 24],
     [49, -295, 5, 32],
@@ -253,16 +210,11 @@ export function landscaping(scene, put, plaque) {
     [-179, -174],
     [-152, -306],
     [-222, -319],
-    [-66, -81],
-    [2, -91],
-    [-53, -123],
-    [-8, -142],
     [52, -226],
     [61, -233],
     [121, -119],
     [-151, -405],
     [-216, -407],
-    [-343, 393],
     [-350, 308],
   ]) {
     put("pole", "#283039", x, 2.23, z, 0.15, 4.45, 0.15);
@@ -280,7 +232,7 @@ export function landscaping(scene, put, plaque) {
       -0.6,
       ["Greek Village", "Mercer Village ↑", "University Center ↓"],
     ],
-    [-34, -75, 0.5, ["Cruz Plaza", "← University Center", "Library →"]],
+    [-91, -87, 0.5, ["Cruz Plaza", "← University Center", "Library →"]],
     [-170, -408, 0, ["Mercer Village", "← Bookstore", "Historic Quad →"]],
     [-340, 302, 0, ["Mercer Landing ↓", "← Bear Beach", "Stadium →"]],
   ]) {

@@ -119,7 +119,7 @@ async function start() {
   const data = await (await fetch("./mercer.json")).json();
   prepare(data);
   data.stops = places(data);
-  build(scene, data);
+  const animatePlaza = build(scene, data);
   const follow = lighting(scene, camera),
     actor = player(scene, camera, canvas, data),
     update = navigation(data, actor.state, actor.go, camera);
@@ -129,6 +129,7 @@ async function start() {
   function frame(time) {
     actor.step(Math.min(0.06, Math.max(0, time - last) / 1000));
     last = time;
+    animatePlaza(time / 1000);
     follow(actor.state);
     if (time - radar > 100) {
       update();

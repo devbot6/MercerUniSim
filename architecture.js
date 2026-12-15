@@ -1,4 +1,6 @@
 import * as T from "three";
+import { plaque } from "./signs.js";
+import { ucSpec, ucStaircase } from "./uc.js";
 
 // Pre: key is a mapped Mercer building identifier.
 // Post: returns the building's wall, roof, and facade specification.
@@ -62,11 +64,14 @@ function buildingDesign(key) {
     case 1:
       return {
         ...gothic,
-        brick: "#a25745",
+        brick: "#864332",
         entry: 7,
         tower: "clock",
-        dormers: true,
-        annex: true,
+        roof: "#444e5a",
+        glass: "#344657",
+        pitch: undefined,
+        bay: 4.65,
+        equipment: true,
       };
     case 2:
       return {
@@ -80,21 +85,24 @@ function buildingDesign(key) {
     case 3:
       return {
         ...gothic,
-        brick: "#98604d",
-        roof: "#9299a1",
+        brick: "#a45e4d",
+        roof: "#a1a5a9",
+        trim: "#d6c6ac",
         kind: "arena",
-        entry: 9,
-        roofEdge: 9,
+        entry: 7,
+        roofEdge: 14,
         pitch: undefined,
       };
     case 4:
       return {
-        ...gothic,
-        brick: "#a45c46",
-        pitch: "hip",
-        entry: 3,
-        dormers: true,
-        annex: true,
+        ...science,
+        brick: "#9d5541",
+        trim: "#e6d7c2",
+        entry: 0,
+        floors: 3,
+        bay: 4.7,
+        kind: "institutional",
+        equipment: true,
       };
     case 5:
       return {
@@ -1288,14 +1296,60 @@ function dial(mesh, put, face, y, radius) {
   );
 }
 
+// Pre: a wall of Tarver’s corner tower. Post: places a clock in a pale-trimmed gable above the two-story entry.
+function tarverFace(scene, mesh, put, face, design, top, entranceSide) {
+  const half = face.length / 2;
+  // The stone rake is visible around the inset brick triangle on each elevation.
+  for (const [extent, rise, depth, color] of [
+    [2.96, 4.3, 0.052, design.trim],
+    [2.46, 3.5, 0.076, design.brick],
+  ]) {
+    polygon(mesh, color, [
+      worldPoint(face, -extent, top + 0.25, depth),
+      worldPoint(face, extent, top + 0.25, depth),
+      worldPoint(face, 0, top + rise, depth),
+    ]);
+  }
+  detail(put, face, design.brick, 0, top - 0.92, 5.8, 2.51, 0.124, 0.115);
+  dial(mesh, put, face, top - 0.1, 1.2);
+  detail(put, face, design.trim, 0, top - 2.25, 5.9, 0.21, 0.54, 0.12);
+  detail(put, face, "#304654", 0, top - 4.47, 3.82, 3.96, 0.27, 0.1);
+  detail(put, face, "#242d34", 0, top - 4.47, 3.91, 0.115, 0.34, 0.14);
+  detail(put, face, "#242d34", 0, top - 4.47, 0.115, 3.98, 0.34, 0.14);
+  detail(put, face, design.trim, 0, top - 7.24, face.length + 0.16, 1.59, 0.59);
+  if (!entranceSide) return;
+  const [x, y, z] = worldPoint(face, 0, top - 7.24, 0.309);
+  plaque(
+    scene,
+    "Tarver Library",
+    x,
+    y,
+    z,
+    face.angle,
+    face.length - 0.13,
+    1.43,
+    "#d7cbb8",
+    false,
+    "#292831",
+  );
+  // Deep pointed opening with glass doors and paired lanterns on the plaza approach.
+  arch(mesh, face, "#653429", 0, 5.34, 4.29, 10.68, 0.23, true);
+  arch(mesh, face, "#2b3037", 0, 4.91, 3.57, 9.82, 0.29, true);
+  for (const side of [-1, 1]) {
+    detail(put, face, "#4a6470", side * 0.8, 1.52, 1.48, 3, 0.09, 0.37);
+    detail(put, face, "#f9c977", side * 2.74, 3.56, 0.36, 0.86, 0.42, 0.36);
+    detail(put, face, "#343435", side * 2.74, 4.03, 0.52, 0.18, 0.56, 0.36);
+  }
+}
+
 // Pre: a rectangular tower sits on a peripheral edge of the mapped building.
 // Post: adds masonry stages, openings, cap, and the applicable clock or finial.
-function tower(mesh, put, wall, design, height, along, type) {
+function tower(scene, mesh, put, wall, design, height, along, type) {
   const chapel = type === "steeple",
     clock = type === "clock";
-  const size = clock ? 8.1 : chapel ? 6.7 : 5.8;
+  const size = clock ? 9.8 : chapel ? 6.7 : 5.8;
   const inset = clock ? 2.12 : chapel ? 2.2 : 1.8;
-  const top = height + (clock ? 7.4 : chapel ? 9.8 : 3.8);
+  const top = height + (clock ? 2.78 : chapel ? 9.8 : 3.8);
   const [x, , z] = worldPoint(wall, along, 0, -inset);
   put("box", design.brick, x, top / 2, z, size, top, size, wall.angle);
   put(
@@ -1349,6 +1403,18 @@ function tower(mesh, put, wall, design, height, along, type) {
       angle,
       length: size,
     };
+    if (clock) {
+      tarverFace(
+        scene,
+        mesh,
+        put,
+        face,
+        design,
+        top,
+        normalX * wall.nx + normalZ * wall.nz > 0.5,
+      );
+      continue;
+    }
     for (const corner of [-1, 1])
       detail(
         put,
@@ -1361,21 +1427,7 @@ function tower(mesh, put, wall, design, height, along, type) {
         0.3,
         0.12,
       );
-    if (clock) {
-      dial(mesh, put, face, top - 2.02, 1.38);
-      windowBay(
-        mesh,
-        put,
-        face,
-        design,
-        0,
-        height + 0.93,
-        1.32,
-        2.42,
-        "pointed",
-        "#3c4c55",
-      );
-    } else if (chapel) {
+    if (chapel) {
       for (const opening of [-1, 1]) {
         windowBay(
           mesh,
@@ -1417,7 +1469,7 @@ function tower(mesh, put, wall, design, height, along, type) {
       );
     }
     if (normalX * wall.nx + normalZ * wall.nz > 0.5) {
-      if (clock || chapel) entrance(mesh, put, face, design, 0, true);
+      if (chapel) entrance(mesh, put, face, design, 0, true);
       windowBay(
         mesh,
         put,
@@ -1425,7 +1477,7 @@ function tower(mesh, put, wall, design, height, along, type) {
         design,
         0,
         height * 0.53,
-        clock ? 3.65 : 1.85,
+        1.85,
         height * 0.34,
         "pointed",
         "#4b6371",
@@ -1445,48 +1497,411 @@ function tower(mesh, put, wall, design, height, along, type) {
     size + 0.12,
     wall.angle,
   );
-  if (chapel || clock) {
+  if (clock) {
+    const tip = top + cap + 0.88;
+    put("pole", "#272e37", x, tip + 1.09, z, 0.41, 2.23, 0.41);
+    put("pole", "#272e37", x, tip + 3.63, z, 0.145, 3.2, 0.145);
+    put("box", "#343439", x, tip + 5.2, z, 1.26, 0.15, 0.16, wall.angle);
+  }
+  if (chapel) {
     const tip = top + 1.36 + cap;
     put("pole", "#b4a58b", x, tip, z, 0.12, 1.4, 0.12);
-    put(
-      "box",
-      "#b4a58b",
-      x,
-      tip + 0.31,
-      z,
-      chapel ? 0.9 : 1.28,
-      0.085,
-      0.085,
-      wall.angle,
-    );
+    put("box", "#b4a58b", x, tip + 0.31, z, 0.9, 0.085, 0.085, wall.angle);
   }
 }
 
-// Pre: university center has a broad plaza-facing elevation.
-// Post: creates the covered entrance arcade and the characteristic paired towers.
-function arenaEntry(mesh, put, wall, design, height) {
-  const width = Math.min(33, wall.length - 13),
-    depth = 3.35;
-  for (let column = 0; column <= 8; column++) {
-    const along = width * (column / 8 - 0.5);
-    detail(put, wall, design.trim, along, 1.94, 0.52, 3.88, 0.52, 2.68);
-    detail(put, wall, design.trim, along, 3.73, 0.72, 0.28, 0.73, 2.68);
-  }
-  detail(put, wall, "#d2c4b0", 0, 0.13, width + 1, 0.26, depth, depth / 2);
-  detail(put, wall, design.trim, 0, 3.91, width + 1, 0.38, depth, depth / 2);
-  detail(
+// Pre: a large entrance or arena window with a round or rectangular head.
+// Post: adds the pale metal grid over recessed glass.
+function arenaGlazing(
+  mesh,
+  put,
+  wall,
+  design,
+  along,
+  y,
+  width,
+  height,
+  round,
+  tint,
+) {
+  windowBay(
+    mesh,
     put,
     wall,
-    "#515960",
+    design,
+    along,
+    y,
+    width,
+    height,
+    round ? "round" : "square",
+    tint,
+  );
+  const gridHeight = height - (round ? width * 0.49 : 0.18);
+  const middle = y - (height - gridHeight) / 2;
+  for (const offset of [-0.31, -0.16, 0.16, 0.31])
+    detail(
+      put,
+      wall,
+      "#c2c0af",
+      along + width * offset,
+      middle,
+      0.058,
+      gridHeight,
+      0.07,
+      0.362,
+    );
+  const rows = Math.floor(gridHeight / 0.74);
+  for (let row = 1; row < rows; row++)
+    detail(
+      put,
+      wall,
+      "#c2c0af",
+      along,
+      y - height / 2 + (row / rows) * gridHeight,
+      width,
+      0.047,
+      0.07,
+      0.362,
+    );
+}
+
+// Pre: arena perimeter edge from the mapped footprint.
+// Post: builds its brick wall, stone bands, recessed bays, and the ground-level side entries.
+function arenaElevation(mesh, put, wall, design, height, principal) {
+  const { length, index } = wall;
+  detail(put, wall, design.brick, 0, height / 2, length + 0.09, height, 0.42);
+  detail(put, wall, "#827366", 0, 0.32, length + 0.07, 0.64, 0.48);
+  // Long, fine masonry bands continue around the full red-brick volume.
+  for (const [y, thick] of [
+    [4.19, 0.15],
+    [8.1, 0.16],
+    [13.15, 0.23],
+    [17.35, 0.15],
+    [18.78, 0.32],
+  ])
+    detail(put, wall, design.trim, 0, y, length + 0.15, thick, 0.57);
+  detail(put, wall, "#656970", 0, height - 0.035, length + 0.22, 0.17, 0.65);
+  if (principal || length < 22) return;
+
+  if (index === 8) {
+    const count = 9;
+    const spacing = (length - 3.9) / count;
+    for (let bay = 0; bay < count; bay++) {
+      const along = spacing * (bay + 0.5 - count / 2);
+      const round = bay === 0 || bay === count - 1;
+      const tint = ["#465f72", "#546b7c", "#4f6170"][bay % 3];
+      arenaGlazing(
+        mesh,
+        put,
+        wall,
+        design,
+        along,
+        round ? 10.7 : 10.0,
+        spacing * 0.83,
+        round ? 6.7 : 5.3,
+        round,
+        tint,
+      );
+    }
+    return;
+  }
+
+  // The teaching and fitness wings have regular glazing, while the arena volume is mostly brick.
+  const glazed = [4, 6, 9, 11].includes(index);
+  const count = Math.round(length / (glazed ? 4.5 : 9));
+  const spacing = (length - 2.8) / count;
+  const colors = ["#506571", "#617785", "#526a78"];
+  for (let bay = 0; bay < count; bay++) {
+    const along = spacing * (bay + 0.5 - count / 2);
+    const tint = colors[(bay + index) % colors.length];
+    detail(
+      put,
+      wall,
+      "#985744",
+      along - spacing / 2,
+      11.45,
+      0.39,
+      14.45,
+      0.63,
+      0.24,
+    );
+    if (glazed) {
+      windowBay(
+        mesh,
+        put,
+        wall,
+        design,
+        along,
+        14.6,
+        spacing * 0.72,
+        2.66,
+        "square",
+        tint,
+      );
+      if (index !== 6 && (index !== 11 || bay % 2 === 0))
+        windowBay(
+          mesh,
+          put,
+          wall,
+          design,
+          along,
+          6.04,
+          spacing * 0.63,
+          2.82,
+          "square",
+          tint,
+        );
+    } else if (bay === 0 || bay === count - 1) {
+      windowBay(
+        mesh,
+        put,
+        wall,
+        design,
+        along,
+        11.3,
+        2.06,
+        4.25,
+        "pointed",
+        tint,
+      );
+    }
+  }
+  if ([0, 9, 13, 14].includes(index))
+    entrance(mesh, put, wall, design, 0, index === 9);
+}
+
+// Pre: centered point for a brick tower and a previously placed upper terrace.
+// Post: roofs the tower with slate and gives its exposed gables and doorway their distinctive glazing.
+function arenaTower(mesh, put, wall, design, along, height, deck, corner) {
+  const width = corner ? 6.8 : 5.5;
+  const top = height + (corner ? 2.05 : 0.7);
+  const [x, , z] = worldPoint(wall, along, 0, -width * 0.21);
+  put("box", design.brick, x, top / 2, z, width, top, width, wall.angle);
+  put(
+    "hip",
+    "#60656a",
+    x,
+    top + 3.38,
+    z,
+    width + 0.32,
+    6.75,
+    width + 0.32,
+    wall.angle,
+  );
+  for (let side = 0; side < 4; side++) {
+    // The matching brick gables project from each face of the tall slate cap.
+    const angle = wall.angle + (side * Math.PI) / 2;
+    const ux = Math.cos(angle);
+    const uz = -Math.sin(angle);
+    const face = {
+      x: x - (uz * width) / 2,
+      z: z + (ux * width) / 2,
+      ux,
+      uz,
+      nx: -uz,
+      nz: ux,
+      angle,
+    };
+    polygon(mesh, design.brick, [
+      worldPoint(face, -width / 2, top - 0.05, 0.04),
+      worldPoint(face, width / 2, top - 0.05, 0.04),
+      worldPoint(face, 0, top + 2.42, 0.04),
+    ]);
+    const [gx, , gz] = worldPoint(face, 0, 0, 0.065);
+    put(
+      "pole",
+      design.trim,
+      gx,
+      top + 0.56,
+      gz,
+      1.38,
+      0.16,
+      1.38,
+      angle + Math.PI / 2,
+      Math.PI / 2,
+    );
+    const [wx, , wz] = worldPoint(face, 0, 0, 0.16);
+    put(
+      "pole",
+      "#455968",
+      wx,
+      top + 0.56,
+      wz,
+      1.09,
+      0.085,
+      1.09,
+      angle + Math.PI / 2,
+      Math.PI / 2,
+    );
+    detail(put, face, design.trim, 0, top + 0.56, 1.03, 0.064, 0.075, 0.22);
+    detail(put, face, design.trim, 0, top + 0.56, 0.064, 1.03, 0.075, 0.22);
+    for (const lancet of [-1, 1])
+      arenaGlazing(
+        mesh,
+        put,
+        face,
+        design,
+        lancet * width * 0.19,
+        top - 4.0,
+        width * 0.205,
+        5.26,
+        true,
+        "#405b72",
+      );
+    detail(
+      put,
+      face,
+      design.trim,
+      0,
+      top - 7.01,
+      width + 0.14,
+      0.17,
+      0.32,
+      0.06,
+    );
+    const exposed = face.nx * wall.nx + face.nz * wall.nz > 0.5;
+    const towardCruz = corner && face.nx * wall.ux + face.nz * wall.uz > 0.5;
+    if (exposed || towardCruz)
+      arenaGlazing(
+        mesh,
+        put,
+        face,
+        design,
+        0,
+        deck + 2.45,
+        width * 0.62,
+        4.9,
+        true,
+        "#334b5b",
+      );
+  }
+}
+
+// Pre: the staircase terrace and plaza-facing entrance share a local frame.
+// Post: adds twin brick towers, the stone colonnade, arched glazing, and the University Center name.
+function arenaEntry(scene, mesh, put, wall, design, height) {
+  const site = ucSpec();
+  const deck = site.stepsPerFlight * 2 * site.riser;
+  const width = 19.8;
+  const depth = 3.45;
+  const awningY = deck + 4.17;
+  const facade = { ...wall, ...site };
+  const pilaster = "#d4c4ac";
+  ucStaircase(put, site);
+
+  // The covered arcade opens onto the upper terrace with alternating bays and piers.
+  for (let column = 0; column <= 7; column++) {
+    const along = width * (column / 7 - 0.5);
+    detail(put, facade, "#bcaa91", along, deck + 0.145, 0.67, 0.29, 0.67, 2.83);
+    detail(put, facade, pilaster, along, deck + 2.04, 0.43, 3.56, 0.46, 2.83);
+    detail(put, facade, pilaster, along, deck + 3.87, 0.63, 0.24, 0.66, 2.83);
+    if (column === 7) continue;
+    const bay = along + width / 14;
+    const tint = ["#344953", "#435963", "#394d55"][column % 3];
+    arch(mesh, facade, "#ccbaa0", bay, deck + 1.9, 2.49, 3.7, 0.26, false);
+    arch(mesh, facade, tint, bay, deck + 1.89, 2.2, 3.42, 0.29, false);
+    detail(put, facade, "#afa99b", bay, deck + 2.3, 2.2, 0.08, 0.08, 0.34);
+    detail(put, facade, "#a4aba6", bay, deck + 1.42, 0.061, 2.8, 0.09, 0.34);
+    for (const side of [-1, 1]) {
+      if (column >= 2 && column <= 4)
+        detail(
+          put,
+          facade,
+          "#d0c4a8",
+          bay + side * 0.24,
+          deck + 1.05,
+          0.065,
+          0.42,
+          0.081,
+          0.36,
+        );
+      else
+        detail(
+          put,
+          facade,
+          "#95a29d",
+          bay + side * 0.58,
+          deck + 1.23,
+          0.057,
+          2.46,
+          0.08,
+          0.34,
+        );
+    }
+    detail(
+      put,
+      facade,
+      "#e9d7ad",
+      bay,
+      awningY - 0.26,
+      0.32,
+      0.095,
+      0.31,
+      1.68,
+      "pole",
+    );
+    windowBay(
+      mesh,
+      put,
+      facade,
+      design,
+      bay,
+      12.74,
+      1.72,
+      4.2,
+      "round",
+      "#516775",
+    );
+  }
+  detail(
+    put,
+    facade,
+    "#a6927a",
     0,
-    4.14,
-    width + 1.3,
-    0.24,
-    depth + 0.36,
+    awningY - 0.2,
+    width + 0.58,
+    0.18,
+    depth,
     depth / 2,
   );
-  for (const side of [-1, 1])
-    tower(mesh, put, wall, design, height, side * (width / 2 + 3.15), "arena");
+  detail(
+    put,
+    facade,
+    pilaster,
+    0,
+    awningY + 0.1,
+    width + 0.77,
+    0.58,
+    depth,
+    depth / 2,
+  );
+  detail(
+    put,
+    facade,
+    "#636970",
+    0,
+    awningY + 0.46,
+    width + 1.04,
+    0.18,
+    depth + 0.22,
+    depth / 2,
+  );
+
+  arenaTower(mesh, put, facade, design, -10.72, height, deck, false);
+  arenaTower(mesh, put, facade, design, 10.38, height, deck, true);
+  const [x, , z] = worldPoint(facade, 0, awningY + 0.095, depth + 0.014);
+  const outward = Math.atan2(facade.nx, facade.nz);
+  plaque(
+    scene,
+    "University Center",
+    x,
+    awningY + 0.095,
+    z,
+    outward,
+    6.5,
+    0.66,
+    "#4c443a",
+  );
 }
 
 // Pre: a contained ridge section with sufficient sidewall length.
@@ -1631,8 +2046,21 @@ export function architecture(scene, building, put) {
   const mesh = { positions: [], colors: [] };
 
   flatRoof(mesh, footprints, height - 0.02, design.roof);
-  for (const wall of walls)
-    facade(mesh, put, wall, design, height, wall === main);
+  for (const wall of walls) {
+    if (design.kind === "arena") {
+      const principal = wall.ring === 0 && wall.index === main.index;
+      arenaElevation(mesh, put, wall, design, height, principal);
+    } else {
+      facade(
+        mesh,
+        put,
+        wall,
+        design,
+        height,
+        wall.ring === 0 && wall.index === main.index,
+      );
+    }
+  }
   if (design.pitch || design.equipment || design.kind === "arena") {
     roofDetails(
       mesh,
@@ -1645,15 +2073,17 @@ export function architecture(scene, building, put) {
   if (design.portico) portico(mesh, put, main, design, height);
   if (design.tower)
     tower(
+      scene,
       mesh,
       put,
       main,
       design,
       height,
-      building.key === 1 ? 10 : 0,
+      building.key === 1 ? 18.3 : 0,
       design.tower,
     );
-  if (design.kind === "arena") arenaEntry(mesh, put, main, design, height);
+  if (design.kind === "arena")
+    arenaEntry(scene, mesh, put, main, design, height);
 
   // Openings and sloped surfaces share one draw call per building.
   const geometry = new T.BufferGeometry();
