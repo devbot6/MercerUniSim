@@ -15,6 +15,12 @@
   </head>
   <body>
     <canvas id="view"></canvas>
+    <div id="names"></div>
+    <div id="compass"></div>
+    <div id="guideMe" hidden>
+      <strong>↑</strong><span></span
+      ><button aria-label="End walking route">×</button>
+    </div>
     <header>
       <div class="brand glass">
         <span class="paw"
@@ -42,6 +48,28 @@
         <div>Mercer Simulator<small>MACON, GEORGIA</small></div>
       </div>
       <nav>
+        <button
+          id="aerial"
+          title="Aerial view (V)"
+          class="glass"
+          aria-label="Aerial view"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" />
+          </svg></button
+        ><button
+          id="labels"
+          title="Toggle place labels (L)"
+          class="glass"
+          aria-label="Place labels"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M21 10q0 5-9 12Q3 15 3 10a9 9 0 1 1 18 0" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+        </button>
         <button id="time" class="glass" aria-label="Change time of day"></button
         ><button id="map" class="glass">
           <svg viewBox="0 0 24 24">
@@ -79,10 +107,16 @@
       <button class="close" aria-label="Close">×</button
       ><small>MERCER UNIVERSITY</small>
       <h1>Campus map</h1>
+      <p class="hint">Choose a name to travel there or Walk for directions.</p>
       <section>
         <canvas id="atlas" width="820" height="1040"></canvas>
         <div class="menu">
-          <input placeholder="Find a place" aria-label="Find a place" />
+          <select id="group" aria-label="Filter places">
+            <option value="">All places</option></select
+          ><input
+            placeholder="Name, letters or map number"
+            aria-label="Find a place"
+          />
           <div id="results"></div>
         </div>
       </section>
@@ -100,8 +134,9 @@
         and tap ↑ to jump.
       </p>
       <p>
-        Open the map with M and choose a destination to travel there. Use the
-        sun button to switch between day, sunset and night.
+        Open the map with M. Select a name to travel, or choose Walk and follow
+        the orange trail. Press L to toggle place labels and V for an aerial
+        view. Use the sun button to switch between day, sunset and night.
       </p>
       <p>
         This unofficial outdoor model has approximate buildings and paths. The

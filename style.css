@@ -382,3 +382,288 @@ input {
     padding: 17px;
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+#names,
+#compass,
+#guideMe {
+  pointer-events: none;
+  position: fixed;
+}
+#names {
+  inset: 0;
+  overflow: hidden;
+}
+.tag,
+#compass,
+#guideMe {
+  color: #fffdf7;
+  background: #20201fdf;
+  border-radius: 12px;
+  box-shadow: 0 3px 9px #35291321;
+}
+.tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 7px 11px;
+  font-size: 13px;
+  white-space: nowrap;
+  max-width: 230px;
+  text-align: center;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+.tag:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 19px;
+  top: 100%;
+  width: 1.5px;
+  background: #fff9;
+}
+.tag:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 19px);
+  width: 7px;
+  height: 7px;
+  background: #ff7828;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  transform: translate(-45%, -50%);
+}
+#compass,
+#guideMe {
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+#compass:before {
+  content: "▲";
+  color: #ff852b;
+  padding-right: 7px;
+  font-size: 12px;
+}
+#guideMe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  top: 78px;
+  letter-spacing: 0;
+  padding: 6px 8px 6px 14px;
+  max-width: 70vw;
+  z-index: 2;
+}
+#guideMe strong {
+  color: #ff862e;
+  font-size: 23px;
+}
+#guideMe button {
+  width: 26px;
+  height: 26px;
+  font-size: 20px;
+  border-radius: 50%;
+  color: #262422;
+}
+#labels[aria-pressed="true"] {
+  color: #ce5100;
+}
+#guide {
+  width: min(960px, 96vw);
+}
+#guide h1 {
+  margin: 2px 0;
+}
+.hint {
+  font-weight: 450;
+  font-size: 14px;
+  margin: 0 0 14px;
+}
+#group {
+  padding: 9px 10px;
+  background: #ede8dc;
+  border-radius: 10px;
+  font: inherit;
+  border: 0;
+  margin-bottom: 6px;
+  color: #39312b;
+}
+#results .result {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #35291314;
+}
+#results button {
+  gap: 9px;
+  padding: 9px 5px;
+}
+#results button:focus-visible {
+  outline: 2px solid #ea6c28;
+  outline-offset: -2px;
+}
+#results .result button + button {
+  width: auto;
+  font-size: 13px;
+  padding: 7px 10px;
+  color: #99420c;
+  background: #f9e6d6;
+}
+#results .result button + button:hover {
+  background: #ffc28c;
+}
+#results b {
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 11px;
+}
+#results small {
+  font-size: 11px;
+  letter-spacing: 0.25px;
+  margin-top: 2px;
+  color: #766759;
+  font-weight: 500;
+}
+#atlas {
+  background: #c0d6a1;
+}
+.offsite {
+  display: block;
+  padding: 10px 3px;
+  color: #844412;
+}
+#place {
+  max-width: 27vw;
+}
+@media (max-width: 960px), (pointer: coarse) {
+  #compass {
+    top: 72px;
+    left: auto;
+    right: 12px;
+    transform: none;
+    font-size: 11px;
+    padding: 7px 10px;
+  }
+  #guideMe {
+    top: 113px;
+    left: auto;
+    right: 12px;
+    transform: none;
+    max-width: 60vw;
+    font-size: 12px;
+  }
+  #place {
+    max-width: 42vw;
+  }
+  .tag {
+    max-width: 168px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 680px) {
+  #guide section {
+    height: 68dvh;
+    gap: 9px;
+  }
+  #atlas {
+    height: 36%;
+  }
+  #guide h1 {
+    font-size: 24px;
+  }
+  #group,
+  input {
+    padding: 8px;
+  }
+  .hint {
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  #labels {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 410px) {
+  .brand {
+    font-size: 14px;
+    padding: 5px;
+  }
+  .paw {
+    width: 28px;
+    height: 28px;
+  }
+  .paw svg {
+    width: 20px;
+  }
+  nav button,
+  #time,
+  #help,
+  #labels {
+    min-width: 31px;
+    height: 34px;
+    padding: 0 6px;
+  }
+  nav {
+    gap: 4px;
+  }
+}
+
+#aerial[aria-pressed="true"] {
+  color: #ce5100;
+  background: #fff1dc;
+}
+#guideMe + header {
+  z-index: 1;
+}
+@media (max-width: 960px) {
+  #aerial {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 380px) {
+  .brand .paw {
+    display: none;
+  }
+  .brand {
+    height: 34px;
+  }
+  .brand small {
+    font-size: 7px;
+  }
+}
+#place {
+  max-width: min(300px, 26vw);
+}
+@media (max-width: 960px) {
+  #place {
+    max-width: 42vw;
+  }
+}
+@media (min-width: 961px) and (max-width: 1150px) {
+  #tips {
+    left: auto;
+    right: 22px;
+    transform: none;
+  }
+}
+
+#names.aerial:after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  background: #f87321;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 7px #ff78284d;
+}

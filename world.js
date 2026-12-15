@@ -1,6 +1,13 @@
-import { signs } from "./signs.js";
+import { insets, insetBlocked } from "./insets.js";
+import { detailMaterial } from "./materials.js";
+import { architecture } from "./architecture.js";
+import { athletics } from "./athletics.js";
+import { chapterHouse, villageWalks } from "./village.js";
+import { catalog, sizeChapters } from "./directory.js";
+import { landscaping, hardscape } from "./grounds.js";
+import { signs, plaque } from "./signs.js";
 import * as T from "three";
-import { godsey, plaza, stadium } from "./landmarks.js";
+import { godsey, plaza } from "./landmarks.js";
 
 // Pre: flat coordinate pairs. Post: returns a closed shape.
 function outline(r) {
@@ -12,6 +19,7 @@ function outline(r) {
 
 // Pre: loaded map. Post: indexes bounds and collision paths.
 export function prepare(data) {
+  catalog(data);
   const ctx = document.createElement("canvas").getContext("2d");
   for (const b of data.buildings) {
     const r = b.rings[0],
@@ -27,8 +35,36 @@ export function prepare(data) {
     b.rz = Math.max(...zs) - b.z;
     b.path = outline(r);
   }
+  sizeChapters(data);
+  // Pre: line segment and associated building. Post: hides labels behind nearer facades.
+  data.obscured = function (x, z, stop) {
+    const dx = stop.tx - x,
+      dz = stop.tz - z,
+      steps = Math.ceil(Math.hypot(dx, dz) / 1.7);
+    for (const b of data.buildings) {
+      if (
+        b === stop.b ||
+        b.key === 10 ||
+        Math.abs(b.x - x - dx / 2) > b.rx + Math.abs(dx / 2) ||
+        Math.abs(b.z - z - dz / 2) > b.rz + Math.abs(dz / 2)
+      )
+        continue;
+      for (let i = 1; i < steps - 1; i++) {
+        const u = x + (dx * i) / steps,
+          v = z + (dz * i) / steps;
+        if (
+          Math.abs(b.x - u) < b.rx &&
+          Math.abs(b.z - v) < b.rz &&
+          ctx.isPointInPath(b.path, u, v)
+        )
+          return true;
+      }
+    }
+    return false;
+  };
   // Pre: world coordinates. Post: reports obstacles, including construction.
   data.blocked = function (x, z) {
+    if (Math.abs(x) > 1500) return insetBlocked(x, z);
     if (Math.abs(x) > 545 || z < -680 || z > 545) return true;
     for (const b of data.buildings)
       if (
@@ -37,7 +73,13 @@ export function prepare(data) {
         ctx.isPointInPath(b.path, x, z)
       )
         return true;
-    return Math.hypot(x + 27, z + 95) < 2 || Math.hypot(x - 95, z + 287) < 3.7;
+    return (
+      Math.hypot(x - 49, z + 236) < 1.6 ||
+      Math.hypot(x + 9, z + 119) < 3.3 ||
+      Math.hypot(x + 44, z + 86) < 3 ||
+      Math.hypot(x + 27, z + 95) < 2 ||
+      Math.hypot(x - 95, z + 287) < 3.7
+    );
   };
 }
 
@@ -78,6 +120,8 @@ export function surface(data, map) {
   c.moveTo(-48, -76);
   c.lineTo(-6, -136);
   c.stroke();
+  villageWalks(c, data, map);
+  hardscape(c, map);
   for (const b of data.buildings)
     if (map || b.key === 10) {
       c.fillStyle = b.key === 10 ? "#c0986b" : "#b88469";
@@ -97,7 +141,7 @@ function kit(scene) {
   };
   const batches = new Map(),
     dummy = new T.Object3D(),
-    mat = new T.MeshStandardMaterial({ flatShading: true });
+    mat = detailMaterial({ flatShading: true });
   // Pre: sizes in metres. Post: queues a colored primitive.
   function put(shape, color, x, y, z, w, h, d, angle = 0, roll = 0) {
     const key = [shape, Math.floor(x / 140), Math.floor(z / 140)].join("/");
@@ -176,23 +220,6 @@ function building(scene, b, put) {
   roof.position.y = h;
   roof.receiveShadow = true;
   scene.add(roof);
-  if ([12, 23, 24, 35, 19, 17, 21, 27, 30].includes(b.key)) {
-    put(
-      "hip",
-      "#505263",
-      b.x,
-      h + 1.9,
-      b.z,
-      Math.min(31, b.rx * 1.65),
-      4,
-      b.rz * 1.65,
-      -0.59,
-    );
-    if (b.key === 23) {
-      put("box", "#fce6c2", b.x, h + 5, b.z, 4, 6, 4, -0.59);
-      put("spire", "#465365", b.x, h + 12, b.z, 5, 10, 5);
-    }
-  }
 }
 
 // Pre: seeded random source. Post: adds an oak with clustered crowns.
@@ -238,22 +265,40 @@ export function build(scene, data) {
   tex.anisotropy = 8;
   const plane = new T.Mesh(
     new T.PlaneGeometry(1600, 1600),
-    new T.MeshStandardMaterial({ map: tex }),
+    detailMaterial({ map: tex }, true),
   );
   plane.rotation.x = -Math.PI / 2;
   plane.receiveShadow = true;
   scene.add(plane);
-  for (const b of data.buildings)
-    if (![22, 1254, 1255].includes(b.key)) building(scene, b, put);
+  for (const b of data.buildings) {
+    if ([22, 1254, 1255].includes(b.key)) continue;
+    if (b.letters) chapterHouse(scene, b, put, plaque);
+    else if (
+      b.key !== 10 &&
+      (b.group || [25, 32, 975, 1253, 1251, 1252, 2013, 2014].includes(b.key))
+    )
+      architecture(scene, b, put);
+    else building(scene, b, put);
+  }
   godsey(put);
   plaza(put);
-  stadium(put);
+  athletics(scene, put, data);
+  landscaping(scene, put, plaque);
+  insets(scene, put, plaque);
   signs(scene, put, data);
   let seed = 1833;
   // Pre: numeric seed. Post: returns next repeatable sample.
   function random() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
+  }
+  // Protect the line of sight from every arrival to its entrance.
+  const approaches = [];
+  for (const { x, z, tx, tz, b } of data.stops) {
+    if (!b) continue;
+    const steps = Math.ceil(Math.hypot(x - tx, z - tz) / 4);
+    for (let i = 0; i <= steps; i++)
+      approaches.push([x + ((tx - x) * i) / steps, z + ((tz - z) * i) / steps]);
   }
   const ctx = ground.getContext("2d"),
     pitches = [];
@@ -264,9 +309,12 @@ export function build(scene, data) {
   for (let j = 0; j < 3500; j++) {
     const x = random() * 1120 - 560,
       z = random() * 1230 - 680;
-    if (data.stops.some(([, u, v]) => Math.hypot(x - u, z - v) < 13)) continue;
+    if (approaches.some(([u, v]) => (x - u) ** 2 + (z - v) ** 2 < 32)) continue;
+    if (data.stops.some(({ x: u, z: v }) => Math.hypot(x - u, z - v) < 12))
+      continue;
     if (
       data.blocked(x, z) ||
+      Math.hypot(x + 199, z + 238) < 88 ||
       Math.hypot(x - 83, z + 272) < 49 ||
       Math.hypot(x + 27, z + 106) < 35
     )

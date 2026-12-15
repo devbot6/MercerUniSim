@@ -1,3 +1,5 @@
+import { parkHeight } from "./insets.js";
+import { bridgeHeight } from "./grounds.js";
 import * as T from "three";
 
 // Pre: empty player group. Post: adds a bear in a varsity jersey and returns moving limbs.
@@ -73,15 +75,20 @@ function controls(canvas, s) {
   canvas.onpointermove = (e) => {
     if (!canvas.hasPointerCapture(e.pointerId)) return;
     s.yaw -= (e.clientX - pointer.clientX) * 0.005;
-    s.pitch = T.MathUtils.clamp(
-      s.pitch - (e.clientY - pointer.clientY) * 0.004,
-      -0.95,
-      0.32,
-    );
+    if (!s.aerial)
+      s.pitch = T.MathUtils.clamp(
+        s.pitch - (e.clientY - pointer.clientY) * 0.004,
+        -0.95,
+        0.32,
+      );
     pointer = e;
   };
   // Pre: scroll event. Post: adjusts follow distance.
   canvas.onwheel = (e) => {
+    if (s.aerial) {
+      s.altitude = T.MathUtils.clamp(s.altitude + e.deltaY * 0.09, 38, 175);
+      return;
+    }
     s.zoom = T.MathUtils.clamp(s.zoom + e.deltaY * 0.006, 4, 13);
   };
   // Pre: thumb press. Post: begins stick tracking.
@@ -126,7 +133,24 @@ export function player(scene, camera, canvas, data) {
     forward: 0,
     right: 0,
   };
-  const keys = controls(canvas, s);
+  const keys = controls(canvas, s),
+    aerial = document.querySelector("#aerial");
+  s.aerial = false;
+  s.altitude = 92;
+  // Pre: active simulation. Post: toggles the over-campus camera.
+  aerial.onclick = () => {
+    s.aerial = !s.aerial;
+    aerial.setAttribute("aria-pressed", String(s.aerial));
+  };
+  // Pre: unmodified shortcut outside dialogs. Post: switches view.
+  addEventListener("keydown", (e) => {
+    if (
+      e.code === "KeyV" &&
+      !e.repeat &&
+      !document.querySelector("dialog[open]")
+    )
+      aerial.click();
+  });
   let phase = 0;
   // Pre: clear arrival point. Post: faces its landmark.
   function go(name, x, z, tx, tz) {
@@ -135,7 +159,14 @@ export function player(scene, camera, canvas, data) {
       z,
       y: 0,
       yaw: Math.atan2(x - tx, z - tz),
-      pitch: name === "Historic Quad" ? 0.065 : -0.03,
+      pitch:
+        name === "Historic Quad"
+          ? 0.065
+          : name === "Coleman Hill Park"
+            ? 0.14
+            : name.includes("Godsey Administration") || name.includes("Newton")
+              ? 0.17
+              : 0.045,
       velocity: 0,
     });
     rig.rotation.y = s.yaw;
@@ -176,28 +207,41 @@ export function player(scene, camera, canvas, data) {
     s.y = Math.max(0, s.y + s.velocity * dt);
     if (!s.y) s.velocity = 0;
     const swing = m > 0.05 ? Math.sin(phase) : 0;
-    rig.position.set(s.x, s.y + 0.06 * Math.abs(swing), s.z);
+    const elevation = bridgeHeight(s.x, s.z) + parkHeight(s.x, s.z);
+    rig.position.set(s.x, elevation + s.y + 0.06 * Math.abs(swing), s.z);
     for (const { side, leg, arm, shoe } of limbs) {
       leg.rotation.x = side * swing * 0.68;
       arm.rotation.x = -leg.rotation.x;
       shoe.position.z = -0.06 - side * swing * 0.25;
       shoe.position.y = 0.15 + Math.max(0, side * swing * 0.15);
     }
+    if (s.aerial) {
+      const setback = s.altitude * 0.93;
+      rig.visible = true;
+      camera.position.set(s.x + sin * setback, s.altitude, s.z + cos * setback);
+      camera.rotation.set(-Math.atan2(s.altitude, setback), s.yaw, 0, "YXZ");
+      return;
+    }
     let distance = s.zoom;
     for (let d = 0.45; d < distance; d += 0.28)
-      if (data.blocked(s.x + sin * d, s.z + cos * d)) {
+      if (
+        data.blocked(s.x + sin * d, s.z + cos * d) ||
+        data.blocked(s.x + sin * d + 0.64 * cos, s.z + cos * d - 0.64 * sin) ||
+        data.blocked(s.x + sin * d - 0.64 * cos, s.z + cos * d + 0.64 * sin)
+      ) {
         distance = d - 0.3;
         break;
       }
     rig.visible = distance > 3.7;
     camera.position.set(
       s.x + sin * distance,
-      Math.max(
-        1.4,
-        s.y +
-          Math.min(2.6, 1.22 + distance * 0.175) -
-          (s.pitch - 0.065) * distance,
-      ),
+      elevation +
+        Math.max(
+          1.4,
+          s.y +
+            Math.min(2.6, 1.22 + distance * 0.175) -
+            (s.pitch - 0.065) * distance,
+        ),
       s.z + cos * distance,
     );
     camera.rotation.set(s.pitch, s.yaw, 0, "YXZ");

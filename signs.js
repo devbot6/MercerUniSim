@@ -1,7 +1,7 @@
 import * as T from "three";
 
 // Pre: world position and outward angle. Post: installs a locally rendered nameplate.
-function plaque(
+export function plaque(
   scene,
   text,
   x,
@@ -11,6 +11,7 @@ function plaque(
   width,
   height,
   background = "#282627",
+  chapter = false,
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = 768;
@@ -20,10 +21,15 @@ function plaque(
   ctx.fillRect(0, 0, 768, 112);
   ctx.fillStyle = "#f87b24";
   ctx.fillRect(0, 103, 768, 9);
-  ctx.font = "bold 58px sans-serif";
+  if (chapter) {
+    ctx.translate(384, 0);
+    ctx.scale(1.85, 1);
+    ctx.translate(-384, 0);
+  }
+  ctx.font = chapter ? "bold 91px Georgia" : "bold 58px sans-serif";
   ctx.fillStyle = "#fff7e6";
   ctx.textAlign = "center";
-  ctx.fillText(text.toUpperCase(), 384, 72, 710);
+  ctx.fillText(text.toUpperCase(), 384, chapter ? 84 : 72, 710);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   const sign = new T.Mesh(
@@ -37,9 +43,8 @@ function plaque(
 
 // Pre: prepared destinations. Post: labels building approaches and dresses Village shop windows.
 export function signs(scene, put, data) {
-  for (const [name, x, z, tx, tz] of data.stops) {
-    const b = data.buildings.find((entry) => entry.name === name);
-    if (!b || [22, 32, 296].includes(b.key)) continue;
+  for (const { name, x, z, b } of data.stops) {
+    if (!b || b.letters || [22, 32, 296].includes(b.key)) continue;
     const r = b.rings[0];
     let closest = Infinity,
       wall;
@@ -67,26 +72,62 @@ export function signs(scene, put, data) {
     const { u, v, a, w } = wall,
       site = b.key === 10,
       width = Math.min(w * 0.62, site ? 6 : 9);
+    // Mount projecting entrance signs clear of balconies and covered porticos.
+    const relief = site
+      ? 0.38
+      : b.key === 3
+        ? 3.59
+        : b.key === 1256 || b.key === 1336 || b.key === 1332
+          ? 1.78
+          : 0.76;
     plaque(
       scene,
       site ? "Construction • Keep out" : name,
-      u + Math.sin(a) * 0.38,
-      site ? 1.45 : 4.15,
-      v + Math.cos(a) * 0.38,
+      u + Math.sin(a) * relief,
+      site ? 1.45 : b.key === 3 ? 4.85 : 4.15,
+      v + Math.cos(a) * relief,
       a,
       width,
       width / 7,
     );
   }
-  for (const [x, z, label, a, color] of [
-    [-158, -410, "Mercer Village", 0, "#222832"],
-    [-176, -417.1, "Barnes & Noble", 0.3, "#244b41"],
-    [-198, -414.3, "Margaritas", 0, "#a13f27"],
-    [-214, -414.1, "Z Beans Coffee", 0, "#49332a"],
-    [-185, -395.8, "Mercer Lofts", Math.PI, "#292b31"],
-  ]) {
-    const w = label === "Mercer Village" ? 16 : 10;
+  for (const [number, label, x, z, a, color] of data.shops) {
+    const w =
+      number === 13
+        ? 18
+        : number === 4 || number === 5 || number === 6 || number === 7
+          ? 7
+          : 10;
     put("box", "#263c48", x, 1.65, z, w, 3.3, 0.25, a);
+    // Warm interior panels and a pair of framed entry doors distinguish the retail fronts.
+    for (const side of [-1, 1]) {
+      const u = x + side * w * 0.31 * Math.cos(a) + 0.14 * Math.sin(a),
+        v = z - side * w * 0.31 * Math.sin(a) + 0.14 * Math.cos(a);
+      put("box", "#c2a272", u, 2.5, v, w * 0.31, 0.42, 0.05, a);
+      put("box", color, u, 1.04, v, w * 0.34, 0.62, 0.06, a);
+      put(
+        "box",
+        "#ecd6b9",
+        x + side * 0.83 * Math.cos(a) + 0.21 * Math.sin(a),
+        1.49,
+        z - side * 0.83 * Math.sin(a) + 0.21 * Math.cos(a),
+        0.11,
+        2.92,
+        0.09,
+        a,
+      );
+      put(
+        "box",
+        "#fec37a",
+        x + side * 0.19 * Math.cos(a) + 0.26 * Math.sin(a),
+        1.33,
+        z - side * 0.19 * Math.sin(a) + 0.26 * Math.cos(a),
+        0.06,
+        0.48,
+        0.09,
+        a,
+      );
+    }
     for (let j = -w / 2; j <= w / 2; j += 2)
       put(
         "box",
@@ -112,8 +153,8 @@ export function signs(scene, put, data) {
       color,
     );
   }
-  plaque(scene, "Mercer  •  Bears", -268, 8, 306, Math.PI, 32, 5);
-  put("box", "#24252a", -268, 8, 306.3, 33, 5.6, 0.5);
+  plaque(scene, "Mercer  •  Bears", -268, 8, 163, 0, 32, 5);
+  put("box", "#24252a", -268, 8, 162.7, 33, 5.6, 0.5);
   for (const dx of [-10, 10])
-    put("box", "#343435", -268 + dx, 3, 306, 0.65, 6, 0.65);
+    put("box", "#343435", -268 + dx, 3, 163, 0.65, 6, 0.65);
 }

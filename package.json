@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build --base=./",
-    "dev": "vite"
+    "dev": "vite",
+    "test": "node smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/outfit": "^5.3.1",

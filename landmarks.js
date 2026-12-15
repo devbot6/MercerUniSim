@@ -169,29 +169,3 @@ export function plaza(put) {
     }
   }
 }
-
-// Pre: batch writer. Post: marks the gridiron and adds stands on both sidelines.
-export function stadium(put) {
-  for (let i = 0; i <= 20; i++)
-    put("box", "#fff8df", -268, 0.025, 186 + i * 4.57, 49, 0.04, 0.14);
-  for (const s of [-1, 1]) {
-    put("box", "#f77716", -268, 0.025, 231.7 + s * 50.3, 49, 0.04, 9);
-    put("box", "#ffffff", -268, 0.05, 231.7 + s * 54.8, 49, 0.06, 0.2);
-    put("box", "#ffffff", -268 + s * 24.5, 0.04, 232, 0.15, 0.06, 110);
-    for (let i = 0; i < 15; i++)
-      put(
-        "box",
-        i % 4 ? "#514d49" : "#f57620",
-        -268 + s * (39 + i * 0.75),
-        i * 0.34 + 0.2,
-        233,
-        1,
-        0.68 + i * 0.68,
-        81,
-      );
-    for (const dx of [-3, 3])
-      put("pole", "#ffc138", -268 + dx, 7, 232 + s * 55, 0.15, 8, 0.15);
-    put("box", "#ffc138", -268, 3, 232 + s * 55, 6, 0.18, 0.18);
-    put("pole", "#ffc138", -268, 1.5, 232 + s * 55, 0.24, 3, 0.24);
-  }
-}

@@ -1,9 +1,10 @@
+import { places } from "./directory.js";
 import * as T from "three";
 import "@fontsource-variable/outfit";
 import "./style.css";
 import { build, prepare } from "./world.js";
 import { player } from "./player.js";
-import { navigation, places } from "./map.js";
+import { navigation } from "./map.js";
 
 // Pre: scene and camera. Post: sets sky, time controls and following shadows.
 function lighting(scene, camera) {
@@ -88,7 +89,8 @@ function lighting(scene, camera) {
   };
   change();
   // Pre: current player position. Post: keeps shadow resolution near player.
-  return function follow({ x, z }) {
+  return function follow({ x, z, aerial }) {
+    scene.fog.density = aerial ? 0.00195 : 0.0042;
     sky.position.copy(camera.position);
     sun.target.position.set(x, 0, z);
     sun.position.set(x - 58, mode === 1 ? 27 : 86, z + 45);
@@ -103,6 +105,7 @@ async function start() {
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(62, 1, 0.08, 640);
+  scene.add(camera);
   // Pre: viewport available. Post: synchronizes canvas size and projection.
   function resize() {
     camera.aspect = innerWidth / innerHeight;
@@ -119,7 +122,7 @@ async function start() {
   build(scene, data);
   const follow = lighting(scene, camera),
     actor = player(scene, camera, canvas, data),
-    update = navigation(data, actor.state, actor.go);
+    update = navigation(data, actor.state, actor.go, camera);
   let last = performance.now(),
     radar = -1000;
   // Pre: monotonically increasing frame time. Post: draws one bounded update.
